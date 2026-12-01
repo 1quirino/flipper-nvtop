@@ -1,0 +1,14 @@
+App(
+    appid="nvtop_view",
+    name="GPU nvtop",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="nvtop_main",
+    stack_size=2 * 1024,
+    fap_category="Tools",
+    fap_version="0.1",
+    fap_author="Juan Quirino (@1quirino)",
+    fap_weburl="https://github.com/1quirino/flipper-nvtop",
+    fap_description="Live USB GPU monitor (nvtop-style)",
+    fap_icon="icon.png",
+    requires=["gui"],
+)

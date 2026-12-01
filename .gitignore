@@ -1,0 +1,8 @@
+app/dist/
+app/.vscode/
+app/.clang-format
+app/.editorconfig
+app/.gitignore
+__pycache__/
+*.pyc
+.DS_Store
