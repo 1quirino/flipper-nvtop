@@ -4,6 +4,12 @@ After=multi-user.target
 
 [Service]
 ExecStart=/usr/bin/python3 /opt/flipper-nvtop/flipper_nvtop.py
+DynamicUser=yes
+SupplementaryGroups=dialout video
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
 Restart=always
 RestartSec=3
 

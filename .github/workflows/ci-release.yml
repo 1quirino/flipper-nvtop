@@ -82,9 +82,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          cat <<'EOF' > release-notes.md
+          ### Prebuilt `.fap` binaries
+
+          Copy the build matching your Flipper firmware to `/ext/apps/Tools/` on the SD card, then open **Apps -> Tools -> GPU nvtop**:
+
+          - `nvtop_view-official.fap` (Official firmware)
+          - `nvtop_view-unleashed.fap` (Unleashed firmware)
+          - `nvtop_view-momentum.fap` (Momentum firmware)
+
+          ### Highlights
+
+          - Backlight stays on while monitoring (press `OK` to toggle; automatically restored on exit)
+          - Event-driven LCD redraws (only updates on incoming frames, input, or 5s disconnect timeout) and graceful USB dual-CDC error handling
+          - Non-root hardened `systemd` unit (`DynamicUser=yes`, `SupplementaryGroups=dialout video`, `ProtectSystem=strict`, `NoNewPrivileges=yes`)
+          - Zero-dependency Python daemon now uses stdlib `termios`/`tty.setraw`, non-blocking USB writes (`O_NONBLOCK`), and persistent streaming `nvidia-smi --loop-ms` instead of spawning a new process every second
+          EOF
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${GITHUB_REPOSITORY}" \
             release-assets/nvtop_view-*.fap \
             release-assets/SHA256SUMS.txt \
             --title "flipper-nvtop ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --notes-file release-notes.md

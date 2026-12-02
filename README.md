@@ -14,13 +14,7 @@ Linux host (nvidia-smi + /proc) -> flipper_nvtop.py -> USB CDC ch.1 -> Flipper a
 
 **Option A: Prebuilt `.fap` (fastest)**
 
-Grab the build matching your firmware from [Releases](https://github.com/1quirino/flipper-nvtop/releases):
-
-- `nvtop_view-official.fap` (Official firmware)
-- `nvtop_view-unleashed.fap` (Unleashed firmware)
-- `nvtop_view-momentum.fap` (Momentum firmware)
-
-Copy it to `/ext/apps/Tools/` on the Flipper SD card (via qFlipper or microSD), then open **Apps -> Tools -> GPU nvtop**.
+Download `nvtop_view-official.fap` from [Releases](https://github.com/1quirino/flipper-nvtop/releases) and copy it to `/ext/apps/Tools/` on the Flipper SD card (via qFlipper or microSD), then open **Apps -> Tools -> GPU nvtop**.
 
 **Option B: Build from source with `ufbt`**
 
@@ -31,11 +25,7 @@ pip install ufbt
 git clone https://github.com/1quirino/flipper-nvtop.git
 cd flipper-nvtop/app
 
-# Match the SDK to your Flipper firmware:
-ufbt update -c release                                                                      # Official
-ufbt update --index-url=https://up.unleashedflip.com/directory.json -c release              # Unleashed
-ufbt update --index-url=https://up.momentum-fw.dev/firmware/directory.json -c release       # Momentum
-
+ufbt update -c release
 ufbt
 ```
 
@@ -58,7 +48,9 @@ git clone https://github.com/1quirino/flipper-nvtop.git
 sudo ./flipper-nvtop/linux/install.sh
 ```
 
-This installs `/opt/flipper-nvtop/flipper_nvtop.py` and enables `flipper-nvtop.service`. The daemon polls `nvidia-smi`, `/proc/stat`, and `/proc/meminfo` once per second, and retries every 3 seconds when the Flipper is unplugged or the app is closed.
+This installs `/opt/flipper-nvtop/flipper_nvtop.py` and enables `flipper-nvtop.service` as a hardened non-root service (`DynamicUser=yes`, `SupplementaryGroups=dialout video`, `ProtectSystem=strict`, `NoNewPrivileges=yes`).
+
+The daemon streams `nvidia-smi --loop-ms`, reads `/proc/stat` and `/proc/meminfo`, configures the serial port with Python's built-in `termios`, and writes non-blocking frames to Flipper USB CDC channel 1. If the Flipper is unplugged or the app is closed, it closes the handle immediately and retries every 3 seconds.
 
 Check service logs:
 
@@ -87,10 +79,13 @@ PWR [============      ]
 - Bars: `UTL` (GPU utilization), `MEM` (VRAM used / total), `PWR` (power draw / power limit)
 - Footer: VRAM in GiB (`used/total`), host `CPU%` and `RAM%`
 - Bottom: 64-sample rolling GPU utilization sparkline (1 sample/sec)
-- Controls: `Left` / `Right` cycles detected GPUs (up to 4; no-op on single-GPU rigs), `Back` exits and restores normal USB mode
-- Idle state: shows `Waiting for host...` / `plug into USB host` after 3 seconds without a frame
+- Controls:
+  - `Left` / `Right`: cycles detected GPUs (up to 4; no-op on single-GPU rigs)
+  - `OK`: toggles backlight keep-on (enabled by default; automatically restored on exit)
+  - `Back`: exits and restores normal USB mode and backlight settings
+- Idle state: shows `Waiting for host...` / `plug into USB host` after 5 seconds without a frame
 
-The Flipper app switches USB to `usb_cdc_dual` and listens on channel 1 (`if02`), leaving the default CLI serial port (channel 0 / `if00`) untouched.
+The Flipper app switches USB to `usb_cdc_dual` and listens on channel 1 (`if02`), leaving the default CLI serial port (channel 0 / `if00`) untouched. Redraws only happen when new telemetry arrives, a button is pressed, or the 5-second timeout flips.
 
 ## CLI options and testing
 
@@ -116,9 +111,9 @@ python3 -m unittest discover -s tests -v
 
 ## Repo layout
 
-- `app/` (`nvtop.c`, `application.fam`, `icon.png`): 177-line Flipper Zero C app, 5.0 KiB compiled `.fap`
-- `linux/` (`flipper_nvtop.py`, `flipper-nvtop.service`, `install.sh`, `uninstall.sh`): 138-line stdlib-only Python daemon and `systemd` unit
-- `tests/` (`test_host.py`): stdlib `unittest` suite for port discovery, frame formatting, CLI dry-run, and disconnect cleanup
+- `app/` (`nvtop.c`, `application.fam`, `icon.png`): 222-line Flipper Zero C app, 5.5 KiB compiled `.fap`
+- `linux/` (`flipper_nvtop.py`, `flipper-nvtop.service`, `install.sh`, `uninstall.sh`): 226-line stdlib-only Python daemon and hardened `systemd` unit
+- `tests/` (`test_host.py`): stdlib `unittest` suite covering port discovery, `termios` setup, streaming `nvidia-smi`, dry-run sampling, non-blocking writes, and disconnect cleanup
 
 ## Serial wire protocol
 
@@ -154,9 +149,9 @@ Because the protocol is plain newline-delimited integers, you can swap the Pytho
 - `ufbt launch` prints `Device not configured` right after starting the app. That is expected because switching to dual-CDC re-enumerates USB.
 - Exit the app (`Back` on the Flipper) before running `ufbt launch` again. While the app is running two serial ports exist, so pin the CLI port with `FLIP_PORT` if needed.
 - Quit qFlipper before using `ufbt launch`; qFlipper holds the CLI serial port open.
-- Firmware API version must match the SDK that built the `.fap` (for example, Official 1.4.3 uses API 87.1; Unleashed `unlshd-095` uses API 88.26).
-- Autostart: `flipper-nvtop.service` starts on boot and reconnects on its own. On Unleashed, external `.fap` apps do not autostart at boot, so open `GPU nvtop` once or pin it as a Desktop favorite (Settings -> Desktop -> Favorite Apps). Momentum supports autobooting external apps.
-- Tested on a Flipper Zero running Unleashed `unlshd-095` plugged into an Ubuntu Linux box with an RTX 3070.
+- Firmware API version must match the SDK that built the `.fap` (for example, Official 1.4.3 uses API 87.1).
+- On distros where serial devices belong to `uucp` instead of `dialout` (such as Arch Linux), change `SupplementaryGroups=dialout video` to `uucp video` in `/etc/systemd/system/flipper-nvtop.service`.
+- Autostart: `flipper-nvtop.service` starts on boot and reconnects on its own. On the Flipper, pin `GPU nvtop` as a Desktop favorite (Settings -> Desktop -> Favorite Apps) for quick launch.
 
 ## License
 
