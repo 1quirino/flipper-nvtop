@@ -10,9 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_GPU 4
-#define HIST 64
-#define CH 1
+#define MAX_GPU       4
+#define HIST          64
+#define CH            1
 #define RX_TIMEOUT_MS 5000
 
 typedef struct {
@@ -123,10 +123,17 @@ static bool parse(App* a, char* line) {
     if(u > 100) u = 100;
     furi_mutex_acquire(a->mutex, FuriWaitForever);
     Gpu* g = &a->gpu[idx];
-    g->util = u; g->mu = mu; g->mt = mt; g->temp = t; g->pw = pw; g->pl = pl; g->seen = true;
+    g->util = u;
+    g->mu = mu;
+    g->mt = mt;
+    g->temp = t;
+    g->pw = pw;
+    g->pl = pl;
+    g->seen = true;
     memmove(g->hist, g->hist + 1, HIST - 1);
     g->hist[HIST - 1] = u;
-    a->cpu = cpu; a->ram = ram;
+    a->cpu = cpu;
+    a->ram = ram;
     a->last_rx = furi_get_tick();
     a->has_rx = true;
     furi_mutex_release(a->mutex);

@@ -111,7 +111,7 @@ python3 -m unittest discover -s tests -v
 
 ## Repo layout
 
-- `app/` (`nvtop.c`, `application.fam`, `icon.png`): 222-line Flipper Zero C app, 5.5 KiB compiled `.fap`
+- `app/` (`nvtop.c`, `application.fam`, `icon.png`): 229-line Flipper Zero C app, 5.5 KiB compiled `.fap`
 - `linux/` (`flipper_nvtop.py`, `flipper-nvtop.service`, `install.sh`, `uninstall.sh`): 226-line stdlib-only Python daemon and hardened `systemd` unit
 - `tests/` (`test_host.py`): stdlib `unittest` suite covering port discovery, `termios` setup, streaming `nvidia-smi`, dry-run sampling, non-blocking writes, and disconnect cleanup
 
@@ -156,3 +156,5 @@ Because the protocol is plain newline-delimited integers, you can swap the Pytho
 ## License
 
 [MIT](LICENSE)
+
+Built by Juan Quirino ([@1swe_](https://x.com/1swe_) on X).
